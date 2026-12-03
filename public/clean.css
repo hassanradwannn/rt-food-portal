@@ -1,9 +1,6 @@
 /* Simplified RT Food Portal interface. Kept separate from the existing theme. */
 .brand .brand-logo { display:block; width:132px; height:58px; max-width:none; object-fit:contain; border-radius:6px; flex:none; background:#0b1725; padding:4px; }
 .admin-sidebar .brand .brand-logo { width:112px; height:50px; }
-.footer-brand { display:flex; align-items:center; gap:11px; }
-.footer-brand .footer-logo { display:block; width:88px; height:39px; border-radius:5px; object-fit:contain; background:#0b1725; padding:3px; }
-.footer-brand span { color:inherit; }
 .customer-body { background:#f8f9fb; }
 .customer-body .site-header { background:#fff; border-bottom:1px solid #e7e9ed; }
 .customer-body .brand-icon { color:#142238; }
@@ -34,9 +31,6 @@
 .customer-body .add-food { background:var(--dark); padding:9px 14px; min-width:70px; }
 .customer-body .add-food:hover { color:white; background:#34455c; }
 .customer-body .menu-disclaimer { margin:16px 0 0; }
-.customer-body footer { background:white; color:#727f8c; border-top:1px solid #e7e9ee; }
-.customer-body .footer-brand { color:#253650; }
-.customer-body .footer-inner>a { color:#253650; }
 .customer-body .cart-fab { border-radius:9px; bottom:18px; }
 .customer-body .cart-fab-arrow { font-size:12px; font-weight:800; color:#ffce80; }
 .customer-body .drawer-header { align-items:center; padding:22px 24px 16px; }
@@ -263,7 +257,6 @@
   .customer-body .food-card-top { margin-bottom:7px; }
   .customer-body .food-card-bottom { padding-top:8px; }
   .customer-body .price { font-size:20px; }
-  .customer-body .footer-inner { padding:22px 16px; }
   .admin-body .admin-login-panel { padding:26px; }
   .admin-body .admin-login-panel .section-eyebrow { margin-top:24px; }
   .customer-body .cart-drawer { width:100vw; }

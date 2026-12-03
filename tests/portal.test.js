@@ -37,6 +37,8 @@ test('RT Food Portal order + admin workflow', async t => {
   assert.match(homepage,/value="cash"/);
   assert.match(homepage,/value="online"/);
   assert.match(homepage,/\/clean\.css/);
+  assert.match(homepage,/<a class="header-admin" href="\/admin">Admin login<\/a>/);
+  assert.doesNotMatch(homepage,/<footer\b/);
   assert.match(homepage,/<img class="brand-logo" src="\/brand-logo-v2\.webp"/);
   assert.match(homepage,/width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no/);
   assert.match(homepage,/class="payment-options"/);
