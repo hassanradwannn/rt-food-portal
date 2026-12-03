@@ -1,0 +1,158 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'rt-food-test-'));
+fs.writeFileSync(path.join(temp, 'menu.json'), JSON.stringify({
+  restaurantName: 'Test restaurant',
+  categories: [{ id: 'main', name: 'Main dishes' }],
+  items: [
+    { id: 'first', name: 'First dish', categoryId: 'main', price: 35 },
+    { id: 'second', name: 'Second dish', categoryId: 'main', price: 45 }
+  ]
+}));
+process.env.DATA_DIR = temp;
+process.env.ADMIN_USER = 'test-organizer';
+process.env.ADMIN_PASSWORD = 'test-password-fixture';
+const { server } = require('../server');
+
+test('RT Food Portal order + admin workflow', async t => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    fs.rmSync(temp, { recursive:true, force:true });
+  });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const get = async p => fetch(origin + p);
+  const request = async (p, body, method='POST', cookie='') => fetch(origin + p, {
+    method, headers:{'Content-Type':'application/json',...(cookie?CookieHeader(cookie):{})},body:JSON.stringify(body)
+  });
+  const CookieHeader = cookie => ({ Cookie:cookie });
+  const home = await get('/');
+  assert.equal(home.status,200);
+  const homepage = await home.text();
+  assert.match(homepage,/RT Food Portal/);
+  assert.match(homepage,/value="cash"/);
+  assert.match(homepage,/value="online"/);
+  assert.match(homepage,/\/clean\.css/);
+  assert.match(homepage,/<img class="brand-logo" src="\/brand-logo-v2\.webp"/);
+  assert.match(homepage,/width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no/);
+  assert.match(homepage,/class="payment-options"/);
+  assert.match(homepage,/class="icon-button close-cart-button"/);
+  assert.doesNotMatch(homepage,/<span class="brand-icon">RT/);
+  assert.doesNotMatch(homepage,/class="hero"|class="bottom-info"|🌯|✳/);
+  const cleanCSS=await (await get('/clean.css')).text();
+  assert.match(cleanCSS,/font-size:16px/);
+  assert.match(cleanCSS,/\.customer-body \.payment-choice\.is-selected/);
+  assert.match(cleanCSS,/\.customer-body \.cart-drawer/);
+  const clientJS=await (await get('/app.js')).text();
+  assert.doesNotMatch(clientJS,/\$\('customer-name'\)\.focus\(/);
+  assert.match(clientJS,/\$\('close-cart'\)\.focus\(\{preventScroll:true\}\)/);
+  const logo = await get('/brand-logo-v2.webp');
+  assert.equal(logo.status,200);
+  assert.equal(logo.headers.get('content-type'),'image/webp');
+  const logoBytes = Buffer.from(await logo.arrayBuffer());
+  assert.equal(logoBytes.toString('ascii',0,4),'RIFF');
+  assert.equal(logoBytes.toString('ascii',8,12),'WEBP');
+  assert.ok(logoBytes.length > 1000);
+  const adminPage = await (await get('/admin')).text();
+  assert.match(adminPage,/<img class="brand-logo" src="\/brand-logo-v2\.webp"/);
+  assert.match(adminPage,/id="editor-search"/);
+  assert.match(adminPage,/id="editor-show-more"/);
+  assert.match(adminPage,/id="clear-orders"/);
+  assert.match(adminPage,/id="clear-orders-overlay"/);
+  assert.equal((await get('/admin')).status,200);
+  assert.equal((await get('/api/admin/orders')).status,401);
+  const menu = await (await get('/api/menu')).json();
+  assert.ok(menu.items.length >= 1);
+  assert.ok(menu.categories.length >= 1);
+  assert.ok(menu.restaurantName);
+  assert.ok(menu.items.every(i=>menu.categories.some(c=>c.id===i.categoryId)));
+  assert.ok(menu.items.filter(i=>i.available).length>=2);
+  assert.ok(menu.items.every(i=>i.price>=0));
+  const badLogin = await request('/api/admin/login',{username:process.env.ADMIN_USER,password:'bad'});
+  assert.equal(badLogin.status,401);
+  const login = await request('/api/admin/login',{username:process.env.ADMIN_USER,password:process.env.ADMIN_PASSWORD});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  assert.deepEqual(await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json(),[]);
+  const items = menu.items.filter(i=>i.available).slice(0,2).map((item,index)=>({id:item.id,quantity:2-index}));
+  const noProof = await request('/api/orders',{customerName:'Test customer',items,paymentMethod:'online'});
+  assert.equal(noProof.status,400);
+  const invalidPayment=await request('/api/orders',{customerName:'Test customer',items,paymentMethod:'crypto'});
+  assert.equal(invalidPayment.status,400);
+  // Tiny genuine PNG: tests server-side media signature validation, not image semantics.
+  const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X3wAAAABJRU5ErkJggg==';
+  const orderResp=await request('/api/orders',{customerName:'Test customer',items,note:'Less spicy',paymentMethod:'online',paymentProof:'data:image/png;base64,'+png});
+  assert.equal(orderResp.status,201);
+  const order=await orderResp.json();
+  assert.match(order.id,/^RT-/);
+  assert.equal(order.total,Math.round((menu.items[0].price*2+menu.items[1].price)*100)/100);
+  const saved=await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json();
+  assert.equal(saved.length,1);
+  assert.equal(saved[0].status,'pending_review');
+  assert.equal(saved[0].customerName,'Test customer');
+  assert.equal(saved[0].paymentMethod,'online');
+  const proofPath=`/api/admin/orders/${encodeURIComponent(order.id)}/proof`;
+  assert.equal((await get(proofPath)).status,401);
+  const image=await fetch(origin+proofPath,{headers:{Cookie:cookie}});
+  assert.equal(image.status,200);
+  assert.equal(image.headers.get('content-type'),'image/png');
+  const confirmed=await request(`/api/admin/orders/${order.id}/status`,{status:'confirmed'},'PATCH',cookie);
+  assert.equal(confirmed.status,200);
+  assert.equal((await confirmed.json()).status,'confirmed');
+  menu.items[0].price=77;
+  menu.paymentInstructions='Pay at the front desk';
+  const update=await request('/api/admin/menu',menu,'PUT',cookie);
+  assert.equal(update.status,200);
+  assert.equal((await (await get('/api/menu')).json()).items[0].price,77);
+  const overpaid=await request('/api/orders',{customerName:'Someone else',items:[{id:menu.items[0].id,quantity:1,price:0}],paymentProof:'data:image/png;base64,'+png});
+  assert.equal((await overpaid.json()).total,77);
+  const receiptsBeforeCash=fs.readdirSync(path.join(temp,'receipts')).length;
+  const cashResp=await request('/api/orders',{customerName:'Cash customer',items:[{id:menu.items[0].id,quantity:1}],paymentMethod:'cash'});
+  assert.equal(cashResp.status,201);
+  const cashOrder=await cashResp.json();
+  assert.equal(cashOrder.paymentMethod,'cash');
+  assert.equal(cashOrder.status,'pending_review');
+  const cashSaved=(await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json()).find(o=>o.id===cashOrder.id);
+  assert.equal(cashSaved.customerName,'Cash customer');
+  assert.equal(cashSaved.paymentMethod,'cash');
+  assert.equal(cashSaved.proofFile,'');
+  assert.equal(cashSaved.proofMime,'');
+  assert.equal(fs.readdirSync(path.join(temp,'receipts')).length,receiptsBeforeCash);
+  const cashProofPath=`/api/admin/orders/${encodeURIComponent(cashOrder.id)}/proof`;
+  assert.equal((await get(cashProofPath)).status,401);
+  assert.equal((await fetch(origin+cashProofPath,{headers:{Cookie:cookie}})).status,404);
+  const cashConfirmed=await request(`/api/admin/orders/${cashOrder.id}/status`,{status:'confirmed'},'PATCH',cookie);
+  assert.equal(cashConfirmed.status,200);
+  assert.equal((await cashConfirmed.json()).status,'confirmed');
+  // A new ordering session can start only after deliberate, authenticated clearing.
+  const beforeClear=await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json();
+  assert.equal(beforeClear.length,3);
+  const proofsBeforeClear=fs.readdirSync(path.join(temp,'receipts'));
+  assert.equal(proofsBeforeClear.length,2);
+  const clearInput={confirmation:'CLEAR ALL ORDERS',expectedCount:beforeClear.length,expectedNewestId:beforeClear[0].id};
+  assert.equal((await request('/api/admin/orders',clearInput,'DELETE')).status,401);
+  assert.equal((await request('/api/admin/orders',{...clearInput,confirmation:'no'},'DELETE',cookie)).status,400);
+  assert.equal((await request('/api/admin/orders',{...clearInput,expectedCount:beforeClear.length-1},'DELETE',cookie)).status,409);
+  assert.equal((await request('/api/admin/orders',{...clearInput,expectedNewestId:'stale-order'},'DELETE',cookie)).status,409);
+  assert.equal(fs.readdirSync(path.join(temp,'receipts')).length,2);
+  assert.equal((await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json()).length,3);
+  const clearResponse=await request('/api/admin/orders',clearInput,'DELETE',cookie);
+  assert.equal(clearResponse.status,200);
+  const cleared=await clearResponse.json();
+  assert.deepEqual(cleared,{ok:true,deletedOrders:3,deletedProofs:2,failedProofs:0});
+  assert.deepEqual(await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json(),[]);
+  assert.deepEqual(fs.readdirSync(path.join(temp,'receipts')),[]);
+  assert.equal((await fetch(origin+proofPath,{headers:{Cookie:cookie}})).status,404);
+  assert.equal((await (await get('/api/menu')).json()).items[0].price,77);
+  const newSession=await request('/api/orders',{customerName:'New session guest',items:[{id:menu.items[0].id,quantity:1}],paymentMethod:'cash'});
+  assert.equal(newSession.status,201);
+  const newOrders=await (await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).json();
+  assert.equal(newOrders.length,1);
+  assert.equal(newOrders[0].customerName,'New session guest');
+  assert.equal((await request('/api/admin/logout',{},'POST',cookie)).status,200);
+  assert.equal((await fetch(origin+'/api/admin/orders',{headers:{Cookie:cookie}})).status,401);
+});

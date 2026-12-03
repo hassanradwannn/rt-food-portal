@@ -1,0 +1,14 @@
+name = "rt-food-portal"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-08-04"
+
+[[r2_buckets]]
+binding = "PORTAL_DATA"
+bucket_name = "rt-food-portal-preview"
+
+[[env.production.r2_buckets]]
+binding = "PORTAL_DATA"
+bucket_name = "rt-food-portal-data"
+
+[env.production.vars]
+PORTAL_READ_ONLY = "false"

@@ -1,0 +1,15 @@
+/data/
+/.inspect-nawrt-chrome/
+/.visual-chrome/
+/results/
+/nawrt-*.json
+/nawrt_app_inspect.js
+*.log
+node_modules/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
+.wrangler-logs/

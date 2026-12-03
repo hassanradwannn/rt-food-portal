@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#101c2b"><meta name="description" content="RT Food Portal — select your food and pay cash or online.">
+  <title>RT Food Portal — Menu</title>
+  <link rel="icon" href="/brand-logo-v2.webp" type="image/webp"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/clean.css">
+</head>
+<body class="customer-body">
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="/"><img class="brand-logo" src="/brand-logo-v2.webp" width="132" height="58" alt="ASU Racing Team logo"><span class="brand-caption">FOOD PORTAL</span></a>
+    <div class="header-links"><a class="header-admin" href="/admin">Admin login</a></div>
+  </div></header>
+  <main>
+    <section class="menu-section" id="menu"><div class="section-top"><div><h1 class="menu-heading" id="restaurant-heading">Order food</h1><p class="section-subtitle">Choose your items, enter your name, and pay cash or online at checkout.</p><p class="menu-count" id="menu-subtitle">Loading menu...</p></div><div class="search-wrap"><input id="menu-search" type="search" aria-label="Search the menu" placeholder="Search menu items..." dir="auto"></div></div>
+      <div id="categories" class="category-bar" aria-label="Menu categories"></div>
+      <div id="menu-results" class="menu-results" aria-live="polite"><div class="loading">Loading the menu…</div></div>
+      <p class="menu-disclaimer" id="menu-disclaimer"></p>
+    </section>
+  </main>
+  <footer><div class="footer-inner"><span class="footer-brand"><img class="footer-logo" src="/brand-logo-v2.webp" width="88" height="39" alt="ASU Racing Team logo"><span>FOOD PORTAL</span></span><a href="/admin">Admin login</a></div></footer>
+  <button id="cart-fab" class="cart-fab" type="button" aria-label="Open cart" hidden><span><b id="cart-fab-count">0 items</b><small>View order</small></span><strong id="cart-fab-total">0 EGP</strong><span class="cart-fab-arrow">View cart</span></button>
+  <div id="drawer-overlay" class="drawer-overlay" hidden></div><aside id="cart-drawer" class="cart-drawer" role="dialog" aria-modal="true" aria-label="Your order" aria-hidden="true">
+    <div class="drawer-header"><div><h2>Your order</h2><p>Review items and choose how to pay.</p></div><button class="icon-button close-cart-button" id="close-cart" type="button" aria-label="Close checkout"><span aria-hidden="true" class="close-cross">&times;</span><span>Close</span></button></div>
+    <div id="cart-contents" class="cart-contents"></div>
+    <div class="checkout-area"><div class="total-row"><span>Total</span><strong id="cart-total">0 EGP</strong></div><p class="checkout-note">The organizer reviews payments before confirming orders.</p><form id="checkout-form">
+      <label class="field-label" for="customer-name">YOUR NAME <span>*</span></label><input class="text-field" id="customer-name" name="customerName" placeholder="What's your name?" maxlength="100" autocomplete="name" required>
+      <label class="field-label" for="order-note">ORDER NOTE <span class="optional">OPTIONAL</span></label><textarea class="text-field" id="order-note" maxlength="400" rows="2" placeholder="Anything we should know?"></textarea>
+      <fieldset class="payment-methods"><legend>PAYMENT METHOD</legend><div class="payment-options"><label class="payment-choice is-selected"><input type="radio" name="paymentMethod" value="cash" checked><span class="payment-choice-info"><b>Cash</b><small>Pay the organizer in cash. No screenshot needed.</small></span></label><label class="payment-choice"><input type="radio" name="paymentMethod" value="online"><span class="payment-choice-info"><b>Online transfer</b><small>Upload a payment screenshot to submit.</small></span></label></div></fieldset>
+      <div class="payment-box" id="online-payment-fields" hidden><div class="payment-box-title">Online payment proof</div><p id="payment-instructions"></p><label for="payment-proof" class="upload-target"><span><b id="upload-label">Choose a screenshot</b><small>PNG, JPG or WebP · up to 8 MB</small></span></label><input type="file" accept="image/png,image/jpeg,image/webp" id="payment-proof" hidden><img id="proof-preview" class="proof-preview" alt="Payment screenshot preview" hidden><p>Crop out unrelated banking information before uploading.</p></div>
+      <div id="submit-message" class="submit-message" role="status"></div><button id="place-order" class="primary-button" type="submit">Place order</button>
+    </form></div>
+  </aside>
+  <div id="success-overlay" class="modal-overlay" hidden><div class="success-modal" role="dialog" aria-modal="true" aria-labelledby="success-title"><h2 id="success-title">Order submitted</h2><p id="success-message">Your order has been received.</p><strong id="success-id" class="success-id"></strong><p class="success-small">The organizer will confirm your order.</p><button class="primary-button" id="success-close">Back to menu</button></div></div>
+  <script src="/app.js" defer></script>
+</body></html>
