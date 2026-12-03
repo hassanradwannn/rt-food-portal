@@ -12,4 +12,4 @@ binding = "PORTAL_DATA"
 bucket_name = "rt-food-portal-data"
 
 [env.production.vars]
-PORTAL_READ_ONLY = "true"
+PORTAL_READ_ONLY = "false"
