@@ -51,7 +51,7 @@ In **Workers & Pages → Create application**, continue to **Pages** and choose 
 | Root directory | Repository root |
 | Build variable | `NODE_VERSION=24` |
 
-In **Pages project → Settings → Variables and Secrets**, add `ADMIN_USER` and `ADMIN_PASSWORD` to **Production** as secrets. Use a unique generated password of at least 16 characters. Redeploy after saving these settings. The first deployment can show “Ordering is unavailable until the menu is loaded” until you import the menu. The assigned `.pages.dev` hostname is available for verification before you attach the custom domain.
+In **Pages project → Settings → Variables and Secrets**, add `ADMIN_USER` and `ADMIN_PASSWORD` to **Production** as secrets. Use a unique generated password of at least 16 characters. Redeploy after saving these settings. With `PORTAL_READ_ONLY = "true"`, you can verify the imported menu and review existing orders while checkout and admin changes are paused. The assigned `.pages.dev` hostname is available for verification before you attach the custom domain.
 
 For an optional preview branch, provision `rt-food-portal-preview` and preview-only secrets before deploying to it. Use synthetic data there. The local Wrangler preview works without a remote preview bucket. [Pages Git setup](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Secrets and bindings](https://developers.cloudflare.com/pages/functions/bindings/)
 
@@ -86,14 +86,14 @@ npm.cmd run data:r2 -- import "$portalSnapshot"
 npm.cmd run data:r2 -- verify "$portalSnapshot"
 ```
 
-The importer copies the menu and binary screenshots, splits the order array by order ID, and reads the objects back. An import retry accepts matching objects and stops if an existing object differs. Verify the transferred counts at the `.pages.dev` hostname. Sign in at `/admin`, confirm the correct menu and order count, and open an existing payment proof. In a private browser window, the same proof API URL should return `401`. If you run a customer checkout test against this production bucket, keep its test order separate from the migrated counts. [R2 transfer credentials](https://developers.cloudflare.com/r2/get-started/s3/) · [Tailscale Funnel](https://tailscale.com/docs/reference/tailscale-cli/funnel)
+The importer copies the menu and binary screenshots, splits the order array by order ID, and reads the objects back. An import retry accepts matching objects and stops if an existing object differs. If the Windows menu changed after a menu-only preview, verify the difference and update the preview menu to match the final snapshot before retrying. Verify the transferred counts at the `.pages.dev` hostname. Sign in at `/admin`, confirm the correct menu and order count, and open an existing payment proof. In a private browser window, the same proof API URL should return `401`. [R2 transfer credentials](https://developers.cloudflare.com/r2/get-started/s3/) · [Tailscale Funnel](https://tailscale.com/docs/reference/tailscale-cli/funnel)
 
 ## 5. Add the Namecheap subdomain
 
 1. In Cloudflare, open **Workers & Pages → rt-food-portal → Custom domains → Set up a custom domain**. Enter `foodportal.hassanradwan.me` and continue.
 2. In Namecheap, open **Domain List → Manage hassanradwan.me → Advanced DNS → Host Records → Add New Record**.
 3. Choose **CNAME Record**. Set **Host** to `foodportal`, **Value** to your actual assigned Pages hostname, for example `rt-food-portal.pages.dev`, and **TTL** to **Automatic**. Save.
-4. Wait for the Pages custom domain to show **Active**. Open `https://foodportal.hassanradwan.me/` and `https://foodportal.hassanradwan.me/admin`. Check HTTPS, the menu, order review, and private proof access before sharing the new link.
+4. Wait for the Pages custom domain to show **Active**. Open `https://foodportal.hassanradwan.me/` and `https://foodportal.hassanradwan.me/admin`. Check HTTPS, the menu, order review, and private proof access. Once the final snapshot is verified and Windows ordering is paused, set `PORTAL_READ_ONLY = "false"` in `wrangler.toml` and deploy. Check checkout before sharing the new link.
 
 Add the one `foodportal` record. Keep your current nameservers, GitHub Pages records, and mail records in place. The Cloudflare **Select a plan for hassanradwan.me** screen belongs to DNS-zone onboarding. [Pages custom subdomains on external DNS](https://developers.cloudflare.com/pages/configuration/custom-domains/) · [Namecheap CNAME setup](https://www.namecheap.com/support/knowledgebase/article.aspx/9646/2237/how-to-create-a-cname-record-for-your-domain/)
 
