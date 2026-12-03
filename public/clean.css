@@ -1,5 +1,5 @@
 /* Simplified RT Food Portal interface. Kept separate from the existing theme. */
-.brand .brand-logo { display:block; width:132px; height:58px; max-width:none; object-fit:contain; border-radius:6px; flex:none; background:#0b1725; padding:4px; }
+.brand .brand-logo { display:block; width:132px; height:58px; max-width:none; object-fit:contain; border-radius:6px; flex:none; background:#fff; padding:4px; }
 .admin-sidebar .brand .brand-logo { width:112px; height:50px; }
 .customer-body { background:#f8f9fb; }
 .customer-body .site-header { background:#fff; border-bottom:1px solid #e7e9ed; }

@@ -51,7 +51,7 @@ In **Workers & Pages → Create application**, continue to **Pages** and choose 
 | Root directory | Repository root |
 | Build variable | `NODE_VERSION=24` |
 
-In **Pages project → Settings → Variables and Secrets**, add `ADMIN_USER` and `ADMIN_PASSWORD` to **Production** as secrets. Use a unique generated password of at least 16 characters. Redeploy after saving these settings. With `PORTAL_READ_ONLY = "true"`, you can verify the imported menu and review existing orders while checkout and admin changes are paused. The assigned `.pages.dev` hostname is available for verification before you attach the custom domain.
+In **Pages project → Settings → Variables and Secrets**, add `ADMIN_USER` and `ADMIN_PASSWORD` to **Production** as secrets. Redeploy after saving these settings. With `PORTAL_READ_ONLY = "true"`, you can verify the imported menu and review existing orders while checkout and admin changes are paused. The assigned `.pages.dev` hostname is available for verification before you attach the custom domain.
 
 For an optional preview branch, provision `rt-food-portal-preview` and preview-only secrets before deploying to it. Use synthetic data there. The local Wrangler preview works without a remote preview bucket. [Pages Git setup](https://developers.cloudflare.com/pages/get-started/git-integration/) · [Build settings](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Secrets and bindings](https://developers.cloudflare.com/pages/functions/bindings/)
 
